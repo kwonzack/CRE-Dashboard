@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRE Value-Add & Market Dashboard</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+        body {
+            font-family: 'Pretendard', 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: #020617;
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { margin: 0; font-size: 1.5rem; color: var(--text-main); }
+        .container { max-width: 1280px; margin: 2rem auto; padding: 0 1rem; }
+        
+        .section-title { font-size: 1.2rem; border-bottom: 2px solid var(--accent); padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
+        
+        /* Barometer Grid */
+        .barometer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; }
+        .metric-card { background: var(--bg-card); padding: 1.5rem; border-radius: 8px; border: 1px solid #334155; }
+        .metric-card h3 { margin: 0 0 0.5rem 0; font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; }
+        .metric-card .value { font-size: 2rem; font-weight: bold; color: var(--accent); }
+        .metric-card .trend { font-size: 0.85rem; margin-top: 0.5rem; color: var(--text-muted); }
+        
+        /* Value-Add Calculator */
+        .calc-container { background: var(--bg-card); padding: 2rem; border-radius: 8px; border: 1px solid #334155; margin-bottom: 3rem; }
+        .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; }
+        .input-group label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+        .input-group input { width: 100%; padding: 0.75rem; background: #0f172a; border: 1px solid #475569; color: white; border-radius: 4px; box-sizing: border-box; }
+        
+        .result-panel { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #475569; display: flex; justify-content: space-between; align-items: center; }
+        .result-panel div { text-align: center; }
+        .result-value { font-size: 1.5rem; font-weight: bold; color: var(--success); }
+        
+        /* Portfolio Table */
+        table { width: 100%; border-collapse: collapse; background: var(--bg-card); border-radius: 8px; overflow: hidden; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid #334155; }
+        th { background: #020617; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; }
+        td { font-size: 0.95rem; }
+        .status-chip { padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.8rem; font-weight: bold; }
+        .status-active { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .status-review { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>CRE Value-Add & Insight Dashboard</h1>
+        <div style="color: var(--text-muted); font-size: 0.9rem;">마켓 컨센서스 적용: 2026.1Q</div>
+    </header>
+
+    <div class="container">
+        <div class="section-title">시장 기준 지표 (Market Barometer)</div>
+        <div class="barometer-grid" id="barometer-container">
+            </div>
+
+        <div class="section-title">유휴부지/노후자산 Value-add 타당성 시뮬레이터</div>
+        <div class="calc-container">
+            <div class="input-grid">
+                <div class="input-group">
+                    <label>매입 예상가 (억원)</label>
+                    <input type="number" id="purchasePrice" value="500" oninput="calculateExit()">
+                </div>
+                <div class="input-group">
+                    <label>리모델링/CAPEX (억원)</label>
+                    <input type="number" id="capex" value="150" oninput="calculateExit()">
+                </div>
+                <div class="input-group">
+                    <label>Value-add 후 예상 연간 NOI (억원)</label>
+                    <input type="number" id="targetNoi" value="45" oninput="calculateExit()">
+                </div>
+                <div class="input-group">
+                    <label>시장 적용 Cap Rate (%)</label>
+                    <input type="number" id="marketCap" value="4.2" step="0.1" oninput="calculateExit()">
+                </div>
+            </div>
+            <div class="result-panel">
+                <div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">총 투자비 (Total Cost)</div>
+                    <div class="result-value" style="color: white;" id="totalCostRes">650 억</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">예상 Exit 매각가 (Target Value)</div>
+                    <div class="result-value" id="exitValueRes">1,071 억</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">예상 매각차익 (Capital Gain)</div>
+                    <div class="result-value" style="color: var(--accent);" id="capitalGainRes">+421 억</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">Yield on Cost (YOC)</div>
+                    <div class="result-value" style="color: var(--warning);" id="yocRes">6.92%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title">주요 기획 파이프라인 (Pipeline)</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>프로젝트명</th>
+                    <th>권역/섹터</th>
+                    <th>상태</th>
+                    <th>예상 YOC</th>
+                    <th>목표 Exit Cap</th>
+                </tr>
+            </thead>
+            <tbody id="pipeline-body">
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        // 1. Market Barometer Data (리포트 종합 컨센서스 하드코딩)
+        const barometers = [
+            { title: "Target Cap Rate", value: "4.2%", trend: "서울 프라임 평균 (국고채 스프레드 압박 지속)" },
+            { title: "A-Grade Vacancy", value: "3.5%", trend: "강남 2%대 / 도심 4%대 (임차수요 견고)" },
+            { title: "Avg. Rent (NOC)", value: "12.5만/평", trend: "프라임 자산 위주 렌트프리 1개월 미만" },
+            { title: "CRE Transaction", value: "34조 원", trend: "2025년 기준. 오피스/대형자산 비중 77% (SI 주도)" }
+        ];
+
+        const barometerContainer = document.getElementById('barometer-container');
+        barometers.forEach(b => {
+            barometerContainer.innerHTML += `
+                <div class="metric-card">
+                    <h3>${b.title}</h3>
+                    <div class="value">${b.value}</div>
+                    <div class="trend">${b.trend}</div>
+                </div>
+            `;
+        });
+
+        // 2. Value-Add Calculator Logic
+        function calculateExit() {
+            const price = parseFloat(document.getElementById('purchasePrice').value) || 0;
+            const capex = parseFloat(document.getElementById('capex').value) || 0;
+            const noi = parseFloat(document.getElementById('targetNoi').value) || 0;
+            const capRate = parseFloat(document.getElementById('marketCap').value) || 4.2;
+
+            const totalCost = price + capex;
+            const exitValue = noi / (capRate / 100);
+            const capitalGain = exitValue - totalCost;
+            const yoc = (noi / totalCost) * 100;
+
+            document.getElementById('totalCostRes').innerText = Math.round(totalCost).toLocaleString() + ' 억';
+            document.getElementById('exitValueRes').innerText = Math.round(exitValue).toLocaleString() + ' 억';
+            
+            const gainElem = document.getElementById('capitalGainRes');
+            gainElem.innerText = (capitalGain > 0 ? '+' : '') + Math.round(capitalGain).toLocaleString() + ' 억';
+            gainElem.style.color = capitalGain > 0 ? 'var(--accent)' : '#ef4444';
+
+            document.getElementById('yocRes').innerText = yoc.toFixed(2) + '%';
+        }
+        calculateExit(); // Init call
+
+        // 3. Pipeline Data
+        const pipeline = [
+            { name: "도심권 노후 오피스 밸류애드", sector: "CBD / Office", status: "기획/검토", statusClass: "status-review", yoc: "6.5%", exit: "4.2%" },
+            { name: "성수 유휴부지 리테일 개발", sector: "Others / Retail", status: "설계 진행", statusClass: "status-active", yoc: "7.8%", exit: "4.5%" },
+            { name: "강남권 라이프스타일 호텔 전환", sector: "GBD / Hospitality", status: "운영/안정화", statusClass: "status-active", yoc: "8.2%", exit: "4.8%" }
+        ];
+
+        const pipelineBody = document.getElementById('pipeline-body');
+        pipeline.forEach(p => {
+            pipelineBody.innerHTML += `
+                <tr>
+                    <td style="color: white; font-weight: bold;">${p.name}</td>
+                    <td>${p.sector}</td>
+                    <td><span class="status-chip ${p.statusClass}">${p.status}</span></td>
+                    <td style="color: var(--warning); font-weight: bold;">${p.yoc}</td>
+                    <td>${p.exit}</td>
+                </tr>
+            `;
+        });
+    </script>
+</body>
+</html>
